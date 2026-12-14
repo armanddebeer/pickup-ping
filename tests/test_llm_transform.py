@@ -77,3 +77,13 @@ def test_invented_time_uses_fallback():
     answer, source, errors = transform(CONTEXT, ask=ask)
     assert source == "fallback"
     assert "llm_invented_time" in errors[0]
+
+
+def test_too_long_message_twice_uses_fallback():
+    """An AI message over 300 characters is rejected twice, then the fallback is used."""
+    long_answer = json.dumps({"category": "delayed", "message": "Leave home at 15:45. " + "x" * 300})
+    ask = make_ask([long_answer, long_answer])
+    answer, source, errors = transform(CONTEXT, ask=ask)
+    assert source == "fallback"
+    assert errors == ["attempt 1: llm_message_too_long", "attempt 2: llm_message_too_long"]
+    assert len(answer["message"]) <= 300

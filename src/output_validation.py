@@ -10,6 +10,9 @@ class LLMOutputError(Exception):
     """Raised when the AI's answer breaks the LLM contract."""
 
 
+MAX_MESSAGE_CHARS = 300  # same limit Telegram payload check uses
+
+
 def validate_llm_output(raw_text, context):
     """Return the checked AI answer as a dict, or raise LLMOutputError."""
     try:
@@ -23,6 +26,9 @@ def validate_llm_output(raw_text, context):
         value = answer.get(field)
         if not isinstance(value, str) or not value.strip():
             raise LLMOutputError(f"llm_missing_field: {field}")
+
+    if len(answer["message"].strip()) > MAX_MESSAGE_CHARS:
+        raise LLMOutputError("llm_message_too_long")
 
     category = answer["category"]
     if category not in ALLOWED_CATEGORIES:
@@ -44,7 +50,6 @@ def validate_llm_output(raw_text, context):
             raise LLMOutputError("llm_invented_time")
 
     return {"category": category, "message": answer["message"].strip()}
-
 
 
 class OutputError(Exception):
