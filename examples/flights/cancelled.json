@@ -1,0 +1,15 @@
+[
+  {
+    "number": "LH 400",
+    "status": "Canceled",
+    "arrival": {
+      "airport": {
+        "iata": "FRA"
+      },
+      "scheduledTime": {
+        "local": "2026-12-14 15:05+01:00"
+      },
+      "terminal": "1"
+    }
+  }
+]

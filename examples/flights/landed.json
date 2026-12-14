@@ -1,0 +1,21 @@
+[
+  {
+    "number": "LH 400",
+    "status": "Arrived",
+    "arrival": {
+      "airport": {
+        "iata": "FRA"
+      },
+      "scheduledTime": {
+        "local": "2026-12-14 15:05+01:00"
+      },
+      "terminal": "1",
+      "revisedTime": {
+        "local": "2026-12-14 15:12+01:00"
+      },
+      "runwayTime": {
+        "local": "2026-12-14 15:12+01:00"
+      }
+    }
+  }
+]

@@ -3,7 +3,7 @@ import json
 import os
 
 from dotenv import load_dotenv
-from openai import OpenAI
+from openai import OpenAI, OpenAIError
 
 from src.output_validation import LLMOutputError, validate_llm_output
 
@@ -76,6 +76,8 @@ def transform(context, ask=ask_llm):
             return validate_llm_output(raw, context), "llm", errors
         except LLMOutputError as problem:
             errors.append(f"attempt {attempt}: {problem}")
+        except OpenAIError as problem:  # no key, network down, OpenAI outage
+            errors.append(f"attempt {attempt}: llm_unavailable ({type(problem).__name__})")
     return fallback_message(context), "fallback", errors
 
 

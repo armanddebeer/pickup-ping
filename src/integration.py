@@ -8,6 +8,7 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
+from src.flight_client import SourceError, get_record
 from src.input_validation import InputError, validate_input
 from src.llm_transform import transform
 from src.output_validation import OutputError, build_payload
@@ -87,12 +88,24 @@ def run(data, dry_run=False, send=send_message, log_path=SENT_LOG, get_drive=get
 
 def main():
     parser = argparse.ArgumentParser(description="Pick Up Ping")
-    parser.add_argument("--input", required=True, help="path to a flight record JSON file")
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--input", help="a full flight record JSON file")
+    group.add_argument("--trip", help="a trip JSON file: flight number, date, home address")
+    parser.add_argument("--sample", help="use a saved flight response instead of the live API")
     parser.add_argument("--dry-run", action="store_true", help="do everything except send")
     args = parser.parse_args()
 
-    with open(args.input) as handle:
-        data = json.load(handle)
+    if args.input:
+        with open(args.input) as handle:
+            data = json.load(handle)
+    else:
+        with open(args.trip) as handle:
+            trip = json.load(handle)
+        try:
+            data = get_record(trip, args.sample)
+        except SourceError as exc:
+            print(json.dumps({"status": "rejected", "errors": str(exc)}, indent=2))
+            return
     print(json.dumps(run(data, dry_run=args.dry_run), indent=2))
 
 
