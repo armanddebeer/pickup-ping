@@ -9,6 +9,7 @@ from dotenv import load_dotenv
 load_dotenv()
 FLIGHT_URL = "https://aerodatabox.p.rapidapi.com/flights/number/{number}/{date}"
 DELAY_MINUTES = 15  # later than this counts as delayed
+TIMEOUT_SECONDS = 20  # the free plan often takes 8-10 seconds
 
 # AeroDataBox status words -> our contract 1 status words
 STATUS_MAP = {
@@ -50,8 +51,9 @@ def fetch_flight(flight_number, flight_date, sample=None):
         raise SourceError("source_failed: FLIGHT_API_KEY is not set")
     url = FLIGHT_URL.format(number=flight_number, date=flight_date)
     headers = {"X-RapidAPI-Key": key, "X-RapidAPI-Host": "aerodatabox.p.rapidapi.com"}
+    params = {"withAircraftImage": "false", "withLocation": "false"}
     try:
-        response = requests.get(url, headers=headers, timeout=8)
+        response = requests.get(url, headers=headers, params=params, timeout=TIMEOUT_SECONDS)
     except requests.RequestException as exc:
         raise SourceError(f"source_failed: {type(exc).__name__}") from None
     if response.status_code == 204:
@@ -65,7 +67,12 @@ def to_record(flights, trip):
     """Turn the API's answer + the trip details into a contract 1 record."""
     if not isinstance(flights, list) or not flights:
         raise SourceError("source_failed: flight not found")
-    flight = flights[0]
+    # A flight number can have several legs: pick the one landing on the trip date.
+    flight = next(
+        (f for f in flights
+         if f.get("arrival", {}).get("scheduledTime", {}).get("local", "").startswith(trip["flight_date"])),
+        flights[0],
+    )
     arrival = flight.get("arrival", {})
 
     scheduled = iso_time(arrival.get("scheduledTime"))
