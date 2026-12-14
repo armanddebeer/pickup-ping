@@ -12,6 +12,7 @@ from src.input_validation import InputError, validate_input
 from src.llm_transform import transform
 from src.output_validation import OutputError, build_payload
 from src.pickup_math import build_context
+from src.routes_client import get_drive_minutes
 from src.telegram_client import DestinationError, send_message
 
 SENT_LOG = Path("evidence/sent_log.jsonl")
@@ -37,15 +38,15 @@ def write_evidence(entry, log_path=SENT_LOG):
         log.write(json.dumps(entry) + "\n")
 
 
-def run(data, dry_run=False, send=send_message, log_path=SENT_LOG):
+def run(data, dry_run=False, send=send_message, log_path=SENT_LOG, get_drive=get_drive_minutes):
     """Run every step and return a result dict. Never crashes on bad data."""
     try:
         record = validate_input(data)
     except InputError as exc:
         return {"status": "rejected", "errors": str(exc)}
 
-    # Routes API comes later; for now we use the typed drive time.
-    context = build_context(record, record.drive_minutes_fallback, "user_fallback")
+    drive_minutes, drive_source = get_drive(record)
+    context = build_context(record, drive_minutes, drive_source)
     key = make_key(record, context)
     if already_sent(key, log_path):  # checked before the AI, so no wasted AI call
         return {"request_id": record.request_id, "idempotency_key": key,
