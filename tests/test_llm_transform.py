@@ -87,3 +87,66 @@ def test_too_long_message_twice_uses_fallback():
     assert source == "fallback"
     assert errors == ["attempt 1: llm_message_too_long", "attempt 2: llm_message_too_long"]
     assert len(answer["message"]) <= 300
+
+
+# ---------- friendly style, passport sentence, no invented numbers ----------
+
+from src.llm_transform import fallback_message
+
+FRIENDLY = dict(CONTEXT, origin_city="Madrid", passport_control=False, bag_minutes=40,
+                passport_minutes=0, wait_minutes=40, will_update=True)
+OUTSIDE = dict(FRIENDLY, origin_city="New York", passport_control=True, passport_minutes=20,
+               wait_minutes=60, leave_home_at="15:45")
+
+
+def answer_with(message):
+    return json.dumps({"category": "delayed", "message": message})
+
+
+def test_friendly_ai_message_with_emoji_is_accepted():
+    msg = ("LH400 from Madrid is running about 35 minutes late. It should land at 15:40. "
+           "Bags usually take around 40 minutes, and the drive is about 35 minutes. "
+           "🚗 Leave home at 15:45. I'll message you again if anything changes.")
+    answer, source, errors = transform(FRIENDLY, ask=make_ask([answer_with(msg)]))
+    assert source == "llm"
+
+
+def test_invented_minutes_are_rejected():
+    msg = "LH400 is about 50 minutes late. 🚗 Leave home at 15:45."
+    answer, source, errors = transform(FRIENDLY, ask=make_ask([answer_with(msg)] * 2))
+    assert source == "fallback"
+    assert errors[0] == "attempt 1: llm_invented_number"
+
+
+def test_outside_schengen_message_must_mention_passport_control():
+    msg = "LH400 is running about 35 minutes late. 🚗 Leave home at 15:45."
+    answer, source, errors = transform(OUTSIDE, ask=make_ask([answer_with(msg)] * 2))
+    assert source == "fallback"
+    assert errors[0] == "attempt 1: llm_missing_passport"
+    assert "passport control" in answer["message"]
+
+
+def test_outside_schengen_message_with_passport_sentence_is_accepted():
+    msg = ("LH400 from New York should land at 15:40. It's coming from outside Schengen, "
+           "so I've added 20 minutes for passport control. 🚗 Leave home at 15:45.")
+    answer, source, errors = transform(OUTSIDE, ask=make_ask([answer_with(msg)]))
+    assert source == "llm"
+
+
+def test_python_template_matches_the_approved_wording():
+    text = fallback_message(FRIENDLY)["message"]
+    assert text == ("LH400 from Madrid is running about 35 minutes late. It should land at 15:40 at Terminal 1. "
+                    "Bags usually take around 40 minutes, and the drive is about 35 minutes. "
+                    "🚗 Leave home at 15:45. I'll message you again if anything changes.")
+
+
+def test_python_template_adds_passport_sentence_and_stays_under_300_characters():
+    context = dict(OUTSIDE, origin_city="Frankfurt am Main", minutes_late=170)
+    text = fallback_message(context)["message"]
+    assert "outside Schengen, so I've added 20 minutes for passport control" in text
+    assert len(text) <= 300
+
+
+def test_template_does_not_promise_updates_once_landed():
+    context = dict(FRIENDLY, status="landed", will_update=False)
+    assert "message you again" not in fallback_message(context)["message"]

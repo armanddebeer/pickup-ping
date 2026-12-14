@@ -2,6 +2,13 @@
   {
     "number": "LH 401",
     "status": "Delayed",
+    "departure": {
+      "airport": {
+        "iata": "JFK",
+        "municipalityName": "New York",
+        "countryCode": "US"
+      }
+    },
     "arrival": {
       "airport": {
         "iata": "FRA"

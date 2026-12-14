@@ -1,6 +1,7 @@
 """Source: get the flight's live status from AeroDataBox, or from a saved sample."""
 import json
 import os
+import re
 from datetime import datetime
 
 import requests
@@ -74,6 +75,11 @@ def to_record(flights, trip):
         flights[0],
     )
     arrival = flight.get("arrival", {})
+    origin = (flight.get("departure") or {}).get("airport") or {}
+    country = origin.get("countryCode")
+    if not (isinstance(country, str) and re.fullmatch(r"[A-Za-z]{2}", country)):
+        country = None  # unknown: pickup_math then uses the normal bag time
+    city = origin.get("municipalityName") or origin.get("name")
 
     scheduled = iso_time(arrival.get("scheduledTime"))
     raw_status = flight.get("status", "Unknown")
@@ -100,6 +106,8 @@ def to_record(flights, trip):
         "actual_arrival": actual,
         "arrival_airport": arrival.get("airport", {}).get("iata"),
         "terminal": arrival.get("terminal"),
+        "origin_country": country.upper() if country else None,
+        "origin_city": city[:40] if isinstance(city, str) and city.strip() else None,
         "home_address": trip["home_address"],
         "drive_minutes_fallback": trip.get("drive_minutes_fallback"),
     }

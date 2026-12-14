@@ -62,3 +62,11 @@ def test_record_that_is_not_a_dict_is_rejected():
     with pytest.raises(InputError) as problem:
         validate_input(["not", "a", "record"])
     assert "invalid_type: record" in str(problem.value)
+
+
+def test_bad_origin_country_is_rejected(good_record):
+    """A departure country that is not a 2-letter code is rejected as invalid_value."""
+    good_record["origin_country"] = "Spain"
+    with pytest.raises(InputError) as problem:
+        validate_input(good_record)
+    assert "invalid_value: origin_country" in str(problem.value)

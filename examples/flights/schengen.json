@@ -1,0 +1,25 @@
+[
+  {
+    "number": "LH 1113",
+    "status": "Delayed",
+    "departure": {
+      "airport": {
+        "iata": "MAD",
+        "municipalityName": "Madrid",
+        "countryCode": "ES"
+      }
+    },
+    "arrival": {
+      "airport": {
+        "iata": "FRA"
+      },
+      "scheduledTime": {
+        "local": "2026-12-14 15:05+01:00"
+      },
+      "terminal": "1",
+      "revisedTime": {
+        "local": "2026-12-14 15:40+01:00"
+      }
+    }
+  }
+]

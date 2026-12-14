@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
 
 FLIGHT_NUMBER_PATTERN = re.compile(r"^[A-Z0-9]{2}[0-9]{1,4}$")
 AIRPORT_PATTERN = re.compile(r"^[A-Z]{3}$")
+COUNTRY_PATTERN = re.compile(r"^[A-Z]{2}$")
 
 
 class InputError(Exception):
@@ -31,6 +32,8 @@ class FlightRecord(BaseModel):
     estimated_arrival: Optional[str] = None
     actual_arrival: Optional[str] = None
     terminal: Optional[str] = None
+    origin_country: Optional[str] = None  # 2-letter country of the departure airport, e.g. ES
+    origin_city: Optional[str] = None
     drive_minutes_fallback: Optional[int] = None
 
     @field_validator("request_id", "home_address")
@@ -68,6 +71,13 @@ class FlightRecord(BaseModel):
         moment = datetime.fromisoformat(value)
         if moment.tzinfo is None:
             raise ValueError("needs a timezone, like +01:00")
+        return value
+
+    @field_validator("origin_country")
+    @classmethod
+    def check_country(cls, value):
+        if value is not None and not COUNTRY_PATTERN.match(value):
+            raise ValueError("must be a 2-letter country code like ES")
         return value
 
     @field_validator("drive_minutes_fallback")

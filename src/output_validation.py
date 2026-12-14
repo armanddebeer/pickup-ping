@@ -4,6 +4,7 @@ import re
 
 ALLOWED_CATEGORIES = ("on_time", "early", "delayed", "landed_walking_out_soon", "cancelled")
 TIME_PATTERN = re.compile(r"\b\d{1,2}:\d{2}\b")
+MINUTES_PATTERN = re.compile(r"\b(\d+)\s*(?:minutes|minute|mins|min)\b", re.IGNORECASE)
 
 
 class LLMOutputError(Exception):
@@ -48,6 +49,19 @@ def validate_llm_output(raw_text, context):
     for time_text in TIME_PATTERN.findall(answer["message"]):
         if time_text not in allowed_times:
             raise LLMOutputError("llm_invented_time")
+
+    # Minutes are facts too: every "N minutes" must be a number Python gave the AI.
+    allowed_minutes = {abs(context["minutes_late"]), context["drive_minutes"]}
+    for key in ("bag_minutes", "passport_minutes", "wait_minutes"):
+        if context.get(key):
+            allowed_minutes.add(context[key])
+    for number in MINUTES_PATTERN.findall(answer["message"]):
+        if int(number) not in allowed_minutes:
+            raise LLMOutputError("llm_invented_number")
+
+    # A flight from outside Schengen needs the passport control sentence.
+    if context.get("passport_control") is True and "passport" not in answer["message"].lower():
+        raise LLMOutputError("llm_missing_passport")
 
     return {"category": category, "message": answer["message"].strip()}
 
