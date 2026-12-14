@@ -44,3 +44,19 @@ def validate_llm_output(raw_text, context):
             raise LLMOutputError("llm_invented_time")
 
     return {"category": category, "message": answer["message"].strip()}
+
+
+
+class OutputError(Exception):
+    """Raised when the Telegram payload breaks the output contract."""
+
+
+def build_payload(chat_id, text):
+    """Contract 3: return a valid Telegram payload, or raise OutputError."""
+    if isinstance(chat_id, str) and re.fullmatch(r"-?\d+", chat_id.strip()):
+        chat_id = int(chat_id)
+    if not isinstance(chat_id, int) or isinstance(chat_id, bool):
+        raise OutputError("output_invalid: chat_id")
+    if not isinstance(text, str) or not 1 <= len(text.strip()) <= 300:
+        raise OutputError("output_invalid: text")
+    return {"chat_id": chat_id, "text": text.strip()}
