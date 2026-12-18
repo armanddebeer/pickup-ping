@@ -2,6 +2,15 @@
 
 Pick Up Ping tells you exactly when to leave home to pick someone up from the airport. It checks the flight's live status, works out when the passenger will walk out, subtracts your drive time, and sends you a short "leave home at" message in Telegram.
 
+## Presentation and live alert screenshot
+
+- **Slides (PDF in this repo):** [Pick-Up-Ping-Presentation.pdf](Pick-Up-Ping-Presentation.pdf)
+- **Live Google Slides deck (with embedded demo videos):** [Pick Up Ping Google Slides](https://docs.google.com/presentation/d/1kDKoX9kFGmPmSc8_zlv0kI9bor1qBrXBqvwi8p1SVfk/edit)
+
+Real Telegram alert from a live run (`LH1113`, Madrid -> Frankfurt, driving from Römerberg 23):
+
+![Real Telegram alert for LH1113](evidence/telegram_alert.png)
+
 ## The problem in a minute
 
 If you drive to the airport to collect someone, you often get it wrong: you sit at arrivals for an hour because the flight is late, or you arrive after they have already walked out because it landed early. Pick Up Ping does the timing for you. You tell it the flight and where you start from, and it replies with a time to leave home. If the flight changes, it checks again and sends an update only when your leave time has changed.
@@ -183,6 +192,7 @@ The tests never use real keys or the network: `tests/conftest.py` sets fake keys
 
 Evidence is in `evidence/`:
 
+- `evidence/telegram_alert.png`: screenshot of a real Telegram alert from a live run (`LH1113`).
 - `evidence/sent_log.jsonl`: one line per message Telegram accepted (the successes). It is also the list used for the duplicate check.
 - `evidence/run_log.jsonl`: one line per pipeline run, with the outcome, error type, request ID and time (UTC). Failures and handled failures have `"is_failure": true`:
   - `rejected`: bad input, bad payload or flight lookup failed
@@ -224,6 +234,7 @@ cat evidence/run_log.jsonl
 ```
 pickup-ping/
 |-- README.md                 this file
+|-- Pick-Up-Ping-Presentation.pdf  final 10-slide presentation deck (PDF)
 |-- agents.md                 instructions for coding agents working on the repo
 |-- contracts.md              input, AI and output contracts, and trust boundaries
 |-- requirements.txt
@@ -239,7 +250,7 @@ pickup-ping/
 |   |-- integration.py        runs the whole pipeline and writes the evidence logs
 |   `-- bot.py                the Telegram chat bot (long polling)
 |-- examples/                 sample inputs, flight responses, AI response, output record
-|-- evidence/                 sent_log.jsonl (successes) and run_log.jsonl (every run)
+|-- evidence/                 telegram_alert.png, sent_log.jsonl, and run_log.jsonl
 |-- tests/                    pytest tests, including every failure case
 `-- data/                     bot state with addresses (git-ignored)
 ```
